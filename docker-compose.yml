@@ -1,0 +1,54 @@
+x-app-config: &app-config
+  build: .
+  environment:
+    SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/urlshortener
+    SPRING_DATASOURCE_USERNAME: urluser
+    SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+    SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    BASE_URL: http://localhost:8080
+  depends_on:
+    mysql:
+      condition: service_healthy
+
+services:
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: urlshortener
+      MYSQL_USER: urluser
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  app1:
+    <<: *app-config
+    hostname: app1
+
+  app2:
+    <<: *app-config
+    hostname: app2
+
+  app3:
+    <<: *app-config
+    hostname: app3
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - app1
+      - app2
+      - app3
+
+volumes:
+  mysql-data:

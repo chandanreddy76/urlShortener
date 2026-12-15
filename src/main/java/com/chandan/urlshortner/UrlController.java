@@ -2,6 +2,7 @@ package com.chandan.urlshortner;
 
 import java.net.URI;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,6 +15,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class UrlController {
 
     private final UrlService urlService;
+
+    @Value("${app.base-url}")
+    private String baseUrl;
 
     public UrlController(UrlService urlService) {
         this.urlService = urlService;
@@ -28,7 +32,7 @@ public class UrlController {
 
         String code = urlService.shorten(request.url());
 
-        return new ShortenResponse("http://localhost:8080/" + code);
+        return new ShortenResponse(baseUrl + "/" + code);
     }
 
     @GetMapping("/{code}")
@@ -39,5 +43,10 @@ public class UrlController {
         return ResponseEntity.status(HttpStatus.FOUND)
                 .location(URI.create(originalUrl))
                 .build();
+    }
+
+    @GetMapping("/whoami")
+    public String whoami() {
+        return System.getenv().getOrDefault("HOSTNAME", "local");
     }
 }
