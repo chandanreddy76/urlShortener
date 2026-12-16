@@ -1036,3 +1036,211 @@ Consistent hashing implementation and experiments completed on 16 December 2026.
 
 All five Block 2 data storage experiments have been completed.
 
+
+
+\## 6. Actual Spring Boot Sharding Integration
+
+
+
+\### Implementation
+
+
+
+\- Integrated two independent MySQL shards into the Spring Boot application.
+
+\- Implemented deterministic shard routing using CRC32(shortCode) % 2.
+
+\- Configured separate HikariCP connection pools using JdbcTemplate.
+
+\- Implemented Redis-based atomic global ID generation.
+
+\- Used Base62 encoding to generate unique short codes.
+
+\- Enabled Redis AOF persistence with appendfsync always.
+
+\- Implemented startup safety checks to detect missing or outdated global ID counters.
+
+\- Retained the original MySQL database without modifying its existing records.
+
+
+
+\### Data Migration
+
+
+
+\- Original records: 147
+
+\- Migration duration: 0.0502 seconds
+
+\- Shard 0 migrated records: 71
+
+\- Shard 1 migrated records: 76
+
+\- All migrated records verified successfully.
+
+
+
+\### Concurrent Write Benchmark
+
+
+
+| Metric | Result |
+
+|---|---:|
+
+| Virtual users | 20 |
+
+| Total requests | 1,000 |
+
+| Successful requests | 1,000 |
+
+| Failed requests | 0 |
+
+| Execution time | 4.4 seconds |
+
+| Throughput | 227.18 requests/sec |
+
+| Average latency | 86.23 ms |
+
+| P95 latency | 139.65 ms |
+
+| Success rate | 100% |
+
+
+
+\### Final Database Integrity
+
+
+
+| Metric | Result |
+
+|---|---:|
+
+| Shard 0 records | 567 |
+
+| Shard 1 records | 581 |
+
+| Total records | 1,148 |
+
+| Globally unique IDs | 1,148 |
+
+| Globally unique short codes | 1,148 |
+
+| Duplicate IDs | 0 |
+
+| Duplicate short codes | 0 |
+
+| Misplaced records | 0 |
+
+| Invalid Base62 codes | 0 |
+
+| Redis global counter | 1,203 |
+
+| Original database records | 147 |
+
+
+
+All global integrity checks passed.
+
+
+
+\### Redirect Performance Benchmarks
+
+
+
+All benchmarks used 50 virtual users for 30 seconds.
+
+
+
+| Configuration | Requests/sec | Avg latency | P95 latency |
+
+|---|---:|---:|---:|
+
+| Block 1: Single app | 1,884.06 | 26.11 ms | 71 ms |
+
+| Block 1: Three apps | 3,304.17 | 14.93 ms | 28.19 ms |
+
+| Hot key, pool size 5 | 975.12 | 50.64 ms | 132.59 ms |
+
+| Distributed keys, pool size 5 | 3,057.57 | 16.13 ms | 31.28 ms |
+
+| Hot key, pool size 10 | 2,174.02 | 22.75 ms | 59.77 ms |
+
+| Distributed keys, pool size 10 | 3,186.73 | 15.46 ms | 29.25 ms |
+
+
+
+All redirect benchmarks achieved 100% successful HTTP 302 responses.
+
+
+
+\### Connection Pool Optimization
+
+
+
+Increased HikariCP maximum pool size from 5 to 10.
+
+
+
+\- Hot key throughput improved by 122.95%.
+
+\- Hot key average latency decreased by 55.08%.
+
+\- Distributed throughput improved by 4.22%.
+
+\- Distributed average latency decreased by 4.15%.
+
+
+
+Selected pool size: 10 connections per pool.
+
+
+
+\### Key Learnings
+
+
+
+\- Balanced data distribution does not guarantee balanced traffic distribution.
+
+\- Hot keys can overload individual database shards.
+
+\- Connection pool configuration significantly influences application performance.
+
+\- Redis atomic operations can coordinate ID generation across multiple application instances.
+
+\- Local database uniqueness constraints cannot independently guarantee global uniqueness.
+
+\- Consistent hashing reduces data movement during shard expansion.
+
+\- Sharding improves data scalability but does not automatically improve request throughput.
+
+
+
+\### Limitations
+
+
+
+\- All components were deployed on a single laptop.
+
+\- Benchmarks were individual runs without identical warm-up conditions.
+
+\- Connection pool waiting time was not directly measured.
+
+\- The application uses modulo-based sharding; consistent hashing was evaluated separately.
+
+\- Database replication was tested separately and is not integrated into the active request path.
+
+\- Redis and individual shards remain single points of failure.
+
+\- Startup counter validation does not protect against every runtime failure or recovery scenario.
+
+\- Redis caching and rate limiting are not yet implemented.
+
+
+
+\### Next Block
+
+
+
+Block 3 — Redis Caching and Rate Limiting.
+

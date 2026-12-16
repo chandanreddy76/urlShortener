@@ -16,7 +16,7 @@ public class UrlMapping {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(unique = true)
+    @Column(unique = true, columnDefinition = "varchar(255) character set utf8mb4 collate utf8mb4_bin")
     private String shortUrl;    
 
     @Column(nullable = false, length = 2048)

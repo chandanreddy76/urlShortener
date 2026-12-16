@@ -4,10 +4,25 @@ x-app-config: &app-config
     SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/urlshortener
     SPRING_DATASOURCE_USERNAME: urluser
     SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
-    SPRING_JPA_HIBERNATE_DDL_AUTO: update
+    SPRING_JPA_HIBERNATE_DDL_AUTO: validate
     BASE_URL: http://localhost:8080
+
+    SHARD0_URL: jdbc:mysql://mysql-shard0:3306/urlshortener
+    SHARD1_URL: jdbc:mysql://mysql-shard1:3306/urlshortener
+    SHARD_DB_USER: urluser
+    DB_PASSWORD: ${DB_PASSWORD}
+
+    REDIS_HOST: redis
+    REDIS_PORT: 6379
+
   depends_on:
     mysql:
+      condition: service_healthy
+    mysql-shard0:
+      condition: service_healthy
+    mysql-shard1:
+      condition: service_healthy
+    redis:
       condition: service_healthy
 
 services:
@@ -125,7 +140,12 @@ services:
       - "127.0.0.1:6379:6379"
     volumes:
       - redis-data:/data
-    command: redis-server --appendonly yes
+    command: redis-server --appendonly yes --appendfsync always
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
   mysql-data:
