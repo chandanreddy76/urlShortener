@@ -804,3 +804,235 @@ Database sharding experiment completed on 16 December 2026.
 
 Next concept: Consistent hashing.
 
+
+
+\## Step 5 — Consistent Hashing
+
+
+
+\### Objective
+
+
+
+Implement consistent hashing from scratch and compare its rebalancing behaviour with modulo-based hashing using one million keys.
+
+
+
+\### Implementation
+
+
+
+\- Deterministic MD5 hashing for ring positions.
+
+\- Sorted circular hash ring.
+
+\- Binary search using bisect.
+
+\- Clockwise successor selection.
+
+\- Circular wraparound.
+
+\- Dynamic node addition and removal.
+
+\- Configurable virtual nodes.
+
+\- Duplicate node protection.
+
+\- Hash collision detection.
+
+
+
+\### Basic Experiment
+
+
+
+Tested ten keys using one position per physical shard. Adding a third shard resulted in zero key movements because none of the sampled keys belonged to its assigned region.
+
+
+
+This demonstrated the limitations of small samples and single-position rings.
+
+
+
+\### Virtual Node Experiment
+
+
+
+Tested 10,000 keys with 100 virtual nodes per shard.
+
+
+
+\- Before addition: Shard 0 = 4,820; Shard 1 = 5,180.
+
+\- After addition: Shard 0 = 3,003; Shard 1 = 3,588; Shard 2 = 3,409.
+
+\- Records moved: 3,409.
+
+\- Percentage moved: 34.09%.
+
+
+
+\### Final Benchmark — One Million Keys
+
+
+
+| Algorithm | Records moved | Percentage moved |
+
+|---|---:|---:|
+
+| Modulo hashing | 666,610 | 66.66% |
+
+| Consistent hashing — 1 VN | 347,677 | 34.77% |
+
+| Consistent hashing — 10 VN | 254,695 | 25.47% |
+
+| Consistent hashing — 100 VN | 339,504 | 33.95% |
+
+| Consistent hashing — 256 VN | 343,372 | 34.34% |
+
+
+
+\### Distribution After Adding Third Shard
+
+
+
+| Virtual nodes | Shard 0 | Shard 1 | Shard 2 |
+
+|---:|---:|---:|---:|
+
+| 1 | 113,738 | 538,585 | 347,677 |
+
+| 10 | 331,012 | 414,293 | 254,695 |
+
+| 100 | 305,521 | 354,975 | 339,504 |
+
+| 256 | 307,271 | 349,357 | 343,372 |
+
+
+
+\### Execution Time
+
+
+
+\- 1 virtual node: 4.70 seconds.
+
+\- 10 virtual nodes: 4.68 seconds.
+
+\- 100 virtual nodes: 5.13 seconds.
+
+\- 256 virtual nodes: 5.53 seconds.
+
+
+
+\### Integrity Verification
+
+
+
+All four configurations passed the following tests:
+
+
+
+\- Zero unnecessary movements between existing shards.
+
+\- All moved keys assigned to the newly added shard.
+
+\- Removing the new shard affected exactly its assigned keys.
+
+\- All one million original mappings restored.
+
+
+
+\### Selected Configuration
+
+
+
+256 virtual nodes per physical shard provided the best three-shard distribution among the tested configurations.
+
+
+
+Compared with modulo hashing:
+
+
+
+\- Record movement reduced from 666,610 to 343,372.
+
+\- 323,238 fewer records require migration.
+
+\- Relative reduction in movement: 48.49%.
+
+
+
+\### Key Learnings
+
+
+
+\- Consistent hashing minimizes redistribution during membership changes.
+
+\- Virtual nodes improve data distribution.
+
+\- Lower migration volume does not necessarily mean better load balance.
+
+\- Binary search enables efficient ring lookups.
+
+\- Consistent hashing does not independently solve hot-key problems.
+
+\- Actual data migration requires additional coordination.
+
+\- Consistent hashing is useful in distributed caches, databases and storage systems.
+
+
+
+\### Complexity
+
+
+
+For N physical nodes and V virtual nodes per physical node:
+
+
+
+\- Lookup complexity: O(log(N × V)).
+
+\- Ring storage complexity: O(N × V).
+
+
+
+\### Limitations
+
+
+
+\- Experiments simulated key assignments in memory.
+
+\- No physical database migration was performed.
+
+\- Modulo hashing uses CRC32, while consistent hashing uses MD5.
+
+\- Execution times include multiple operations and are not isolated lookup benchmarks.
+
+\- Each configuration was measured once.
+
+\- The best virtual node count depends on the workload and ring configuration.
+
+\- Spring Boot integration remains pending.
+
+
+
+\### Files Created
+
+
+
+\- consistent\_hashing.py
+
+\- benchmark\_consistent\_hashing.py
+
+
+
+\### Status
+
+
+
+Consistent hashing implementation and experiments completed on 16 December 2026.
+
+
+
+All five Block 2 data storage experiments have been completed.
+
