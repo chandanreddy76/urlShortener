@@ -58,6 +58,44 @@ services:
       mysql:
         condition: service_healthy
 
+  mysql-shard0:
+    image: mysql:8.4
+    command:
+      - --server-id=3
+    ports:
+      - "127.0.0.1:3309:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: urlshortener
+      MYSQL_USER: urluser
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - mysql-shard0-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mysql-shard1:
+    image: mysql:8.4
+    command:
+      - --server-id=4
+    ports:
+      - "127.0.0.1:3310:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MYSQL_DATABASE: urlshortener
+      MYSQL_USER: urluser
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - mysql-shard1-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   app1:
     <<: *app-config
     hostname: app1
@@ -93,3 +131,5 @@ volumes:
   mysql-data:
   redis-data:
   mysql-replica-data:
+  mysql-shard0-data:
+  mysql-shard1-data:

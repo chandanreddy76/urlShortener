@@ -36,3 +36,6 @@ build/
 redis-import.txt
 
 backups/
+
+__pycache__/
+*.pyc

@@ -566,3 +566,241 @@ Increasing distributed workers from 10 to 50 reduced throughput by 13.45% and in
 
 Database replication improves the potential for read scalability and availability. However, adding database instances does not guarantee proportional performance improvement, especially when instances share the same hardware. Independent hardware, appropriate read routing and consistency requirements must be considered when designing production systems.
 
+
+
+\## Step 4 — Database Sharding
+
+
+
+\### Objective
+
+
+
+Implement horizontal database partitioning using two independent MySQL instances and evaluate routing, migration, data integrity, read scalability and rebalancing.
+
+
+
+\### Architecture
+
+
+
+\- Original MySQL: port 3307, server ID 1
+
+\- Shard 0: port 3309, server ID 3
+
+\- Shard 1: port 3310, server ID 4
+
+\- Separate Docker volumes for each shard
+
+\- Identical table schemas and secondary indexes
+
+\- Shard key: short\_code
+
+\- Routing algorithm: CRC32(short\_code) % 2
+
+
+
+\### Migration results
+
+
+
+| Metric | Result |
+
+|---|---:|
+
+| Total records | 1,000,000 |
+
+| Shard 0 | 500,001 |
+
+| Shard 1 | 499,999 |
+
+| Batch size | 5,000 |
+
+| Migration time | 31.77 seconds |
+
+| Migration throughput | 31,476.13 records/sec |
+
+| Misplaced records | 0 |
+
+| SHA-256 integrity verification | Passed |
+
+
+
+Original record IDs and URL mappings were preserved. Both shards matched their expected SHA-256 checksums.
+
+
+
+\### Automatic read/write routing
+
+
+
+Implemented application-level shard routing in Python.
+
+
+
+\- Deterministic shard selection using CRC32.
+
+\- Automatic database connection selection.
+
+\- Reads from existing sharded records.
+
+\- Writes to a separate routing\_experiment table.
+
+\- Successful read-after-write verification.
+
+\- Unknown record handling.
+
+\- All routing tests passed.
+
+
+
+The original benchmark dataset remains unchanged.
+
+
+
+\### Concurrent read benchmark
+
+
+
+10,000 measured requests per configuration, using identical deterministic workloads and persistent database connections.
+
+
+
+| Workers | Single req/s | Sharded req/s | Improvement |
+
+|---:|---:|---:|---:|
+
+| 1 | 937.40 | 922.65 | -1.57% |
+
+| 5 | 3813.48 | 4192.14 | +9.93% |
+
+| 10 | 3734.45 | 4101.53 | +9.83% |
+
+| 25 | 3831.98 | 3724.67 | -2.80% |
+
+| 50 | 3777.25 | 3458.34 | -8.44% |
+
+
+
+All 100,000 measured responses were correct.
+
+
+
+At five concurrent workers:
+
+
+
+\- Throughput improvement: 9.93%
+
+\- Average latency: 1.3026 ms to 1.1791 ms
+
+\- P95 latency: 2.1496 ms to 1.7101 ms
+
+\- P95 latency reduction: 20.45%
+
+
+
+\### Rebalancing experiment
+
+
+
+Simulated increasing the shard count from two to three using modulo-based hashing.
+
+
+
+| Metric | Result |
+
+|---|---:|
+
+| New Shard 0 | 333,364 |
+
+| New Shard 1 | 333,034 |
+
+| New Shard 2 | 333,602 |
+
+| Records moved | 666,610 |
+
+| Records unchanged | 333,390 |
+
+| Percentage moved | 66.66% |
+
+| Movement between existing shards | 333,008 |
+
+
+
+Modulo-based hashing causes extensive data movement when the number of shards changes. Consistent hashing can reduce unnecessary movement.
+
+
+
+\### Key system design learnings
+
+
+
+\- Replication copies data; sharding divides data.
+
+\- Sharding enables horizontal storage and workload scaling.
+
+\- A good shard key should distribute records evenly and support common queries.
+
+\- Deterministic hashing ensures stable record routing.
+
+\- Balanced data distribution does not guarantee balanced traffic.
+
+\- Cross-shard joins and transactions introduce complexity.
+
+\- Independent auto-increment IDs can create global ID collisions.
+
+\- Hot shards can become performance bottlenecks.
+
+\- Consistent hashing reduces rebalancing overhead.
+
+
+
+\### Experimental limitations
+
+
+
+\- All database containers run on the same physical laptop.
+
+\- Each benchmark configuration was measured once.
+
+\- Sharded workers maintain twice as many connections as single-database workers.
+
+\- Resource contention was not independently profiled.
+
+\- Benchmarks measured reads, not concurrent write scalability.
+
+\- Rebalancing was simulated, not physically performed.
+
+\- Spring Boot application-level sharding has not been integrated.
+
+
+
+\### Files created
+
+
+
+\- shard\_router.py
+
+\- migrate\_shards.py
+
+\- verify\_shards.py
+
+\- shard\_operations.py
+
+\- benchmark\_sharding.py
+
+\- rebalancing.py
+
+
+
+\### Status
+
+
+
+Database sharding experiment completed on 16 December 2026.
+
+
+
+Next concept: Consistent hashing.
+
