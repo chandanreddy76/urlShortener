@@ -11,9 +11,16 @@ x-app-config: &app-config
       condition: service_healthy
 
 services:
-
   mysql:
     image: mysql:8.4
+    command:
+      - --server-id=1
+      - --log-bin=mysql-bin
+      - --gtid-mode=ON
+      - --enforce-gtid-consistency=ON
+      - --log-replica-updates=ON
+    ports:
+      - "127.0.0.1:3307:3306"
     environment:
       MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
       MYSQL_DATABASE: urlshortener
@@ -26,8 +33,30 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+
+  mysql-replica:
+    image: mysql:8.4
+    command:
+      - --server-id=2
+      - --log-bin=mysql-bin
+      - --relay-log=relay-bin
+      - --gtid-mode=ON
+      - --enforce-gtid-consistency=ON
+      - --log-replica-updates=ON
     ports:
-      - "127.0.0.1:3307:3306"
+      - "127.0.0.1:3308:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - mysql-replica-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    depends_on:
+      mysql:
+        condition: service_healthy
 
   app1:
     <<: *app-config
@@ -51,6 +80,7 @@ services:
       - app1
       - app2
       - app3
+
   redis:
     image: redis:7-alpine
     ports:
@@ -62,3 +92,4 @@ services:
 volumes:
   mysql-data:
   redis-data:
+  mysql-replica-data:

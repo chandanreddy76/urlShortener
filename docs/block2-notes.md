@@ -310,3 +310,259 @@ Redis provides efficient key-value lookups, while MySQL provides relational and 
 
 Redis has been benchmarked independently but has not yet been integrated into the Spring Boot redirect service.
 
+
+
+\## Step 3 — Database Replication
+
+
+
+\### Objective
+
+
+
+Implement MySQL primary-replica replication, demonstrate replication lag and eventual consistency, and evaluate read scalability.
+
+
+
+\### Architecture
+
+
+
+\- MySQL 8.4 primary: server ID 1, port 3307.
+
+\- MySQL 8.4 replica: server ID 2, port 3308.
+
+\- GTID-based asynchronous replication.
+
+\- Binary logs and relay logs enabled.
+
+\- Replica protected using read\_only and super\_read\_only.
+
+\- Both instances run in Docker on the same physical laptop.
+
+
+
+\### Replication verification
+
+
+
+Successfully verified:
+
+
+
+\- Automatic INSERT replication.
+
+\- Automatic UPDATE replication.
+
+\- Automatic DELETE replication.
+
+\- Direct writes to the replica rejected.
+
+\- Database account and permission replication.
+
+\- One million indexed records available on both servers.
+
+
+
+\### Replication lag experiment
+
+
+
+1\. Paused the replica SQL applier thread.
+
+2\. Inserted record 4 into the primary.
+
+3\. Primary contained three records while replica contained two.
+
+4\. Observed a stale read on the replica.
+
+5\. Restarted the SQL applier thread.
+
+6\. Replica applied the missing transaction.
+
+7\. Both databases contained three records.
+
+
+
+Final replication status:
+
+
+
+\- Replica\_IO\_Running: Yes
+
+\- Replica\_SQL\_Running: Yes
+
+\- Seconds\_Behind\_Source: 0
+
+\- Replication errors: 0
+
+
+
+This demonstrated replication lag, stale reads and eventual consistency. The lag was artificially induced rather than measured under normal operation.
+
+
+
+\### Read scalability benchmark
+
+
+
+Script: benchmark\_replication.py
+
+
+
+\- Dataset: 1,000,000 indexed URL mappings.
+
+\- Requests per configuration: 10,000.
+
+\- Concurrent workers: 2, 5, 10, 25, 50.
+
+\- Persistent database connections.
+
+\- Fixed random seed and identical query workload.
+
+\- Dedicated read-only benchmark user.
+
+\- Total measured requests: 150,000.
+
+\- Correct responses: 100%.
+
+
+
+\### Throughput results (requests/sec)
+
+
+
+| Workers | Primary | Replica | Distributed |
+
+|---|---:|---:|---:|
+
+| 2 | 336.57 | 353.59 | 345.22 |
+
+| 5 | 2405.07 | 2500.70 | 2349.38 |
+
+| 10 | 2701.71 | 2946.87 | 2970.15 |
+
+| 25 | 2933.97 | 2780.08 | 2678.20 |
+
+| 50 | 2804.34 | 2668.11 | 2570.77 |
+
+
+
+\### Average latency results (ms)
+
+
+
+| Workers | Primary | Replica | Distributed |
+
+|---|---:|---:|---:|
+
+| 2 | 5.9329 | 5.6453 | 5.7823 |
+
+| 5 | 2.0584 | 1.9837 | 2.1070 |
+
+| 10 | 3.6022 | 3.3390 | 3.3141 |
+
+| 25 | 8.3692 | 8.8493 | 9.2069 |
+
+| 50 | 17.4109 | 18.2970 | 19.0421 |
+
+
+
+\### P95 latency results (ms)
+
+
+
+| Workers | Primary | Replica | Distributed |
+
+|---|---:|---:|---:|
+
+| 2 | 10.2407 | 10.0789 | 10.1363 |
+
+| 5 | 4.3308 | 4.0869 | 3.9108 |
+
+| 10 | 5.8208 | 5.2797 | 5.1703 |
+
+| 25 | 14.6060 | 15.2058 | 16.2597 |
+
+| 50 | 30.9321 | 32.2965 | 36.1834 |
+
+
+
+\### Key findings
+
+
+
+At 10 concurrent workers, distributed reads compared with primary-only reads achieved:
+
+
+
+\- Throughput improvement: 9.94%.
+
+\- Average latency reduction: 8.00%.
+
+\- P95 latency reduction: 11.18%.
+
+\- Throughput speedup: approximately 1.10x.
+
+
+
+Increasing distributed workers from 10 to 50 reduced throughput by 13.45% and increased average latency approximately 5.75 times.
+
+
+
+\### Limitations
+
+
+
+\- Both databases share the same physical hardware.
+
+\- Each configuration was measured once.
+
+\- Hardware utilization was not profiled.
+
+\- Odd worker counts produced slightly uneven read distribution.
+
+\- Benchmark used direct database connections, not Spring Boot API requests.
+
+\- No concurrent write workload was included.
+
+\- Automatic failover and application-level read routing have not been implemented.
+
+\- Replication traffic is not encrypted with TLS in this local experiment.
+
+
+
+\### Concepts learned
+
+
+
+\- Primary-replica architecture.
+
+\- Synchronous vs asynchronous replication.
+
+\- Binary logs and relay logs.
+
+\- Global Transaction Identifiers (GTID).
+
+\- Replication lag.
+
+\- Stale reads.
+
+\- Eventual consistency.
+
+\- Read-after-write consistency.
+
+\- Read scalability.
+
+\- Resource contention and saturation.
+
+\- Principle of least privilege.
+
+
+
+\### Conclusion
+
+
+
+Database replication improves the potential for read scalability and availability. However, adding database instances does not guarantee proportional performance improvement, especially when instances share the same hardware. Independent hardware, appropriate read routing and consistency requirements must be considered when designing production systems.
+
