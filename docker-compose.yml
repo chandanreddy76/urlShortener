@@ -15,6 +15,14 @@ x-app-config: &app-config
     REDIS_HOST: redis
     REDIS_PORT: 6379
 
+    CACHE_REDIS_HOST: redis-cache
+    CACHE_REDIS_PORT: 6379
+    CACHE_STAMPEDE_PROTECTION: "true"
+
+    RATE_LIMIT_REDIS_HOST: redis-rate-limit
+    RATE_LIMIT_REDIS_PORT: 6379
+    RATE_LIMIT_ENABLED: "true"
+
   depends_on:
     mysql:
       condition: service_healthy
@@ -141,6 +149,46 @@ services:
     volumes:
       - redis-data:/data
     command: redis-server --appendonly yes --appendfsync always
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis-cache:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:6380:6379"
+    command:
+      - redis-server
+      - --maxmemory
+      - 128mb
+      - --maxmemory-policy
+      - allkeys-lru
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis-rate-limit:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:6381:6379"
+    command:
+      - redis-server
+      - --maxmemory
+      - 64mb
+      - --maxmemory-policy
+      - noeviction
+      - --save
+      - ""
+      - --appendonly
+      - "no"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
